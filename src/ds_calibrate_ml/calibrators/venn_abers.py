@@ -70,6 +70,7 @@ class VennAbers(BaseCalibrator):
         np.ndarray of shape (n,)
             Calibrated point probabilities.
         """
+        self._check_is_fitted()
         intervals = self.transform_interval(y_prob)
         p0 = intervals[:, 0]
         p1 = intervals[:, 1]
@@ -123,22 +124,14 @@ class VennAbers(BaseCalibrator):
         return np.array([p0, p1])
 
     def _compute_bounds_inductive(self, score: float) -> np.ndarray:
-        """Compute [p0, p1] using inductive method with pre-fitted isotonic.
+        """Compute [p0, p1] by refitting isotonic with hypothetical labels.
 
-        Uses the pre-fitted isotonic regression model to predict bounds
-        without refitting, giving O(1) per test point instead of O(n).
+        The Venn-Abers algorithm requires refitting isotonic regression
+        with each hypothetical label (0 and 1) appended. The "inductive"
+        label refers to the calibration framework variant (Vovk, 2015),
+        not a computational shortcut — both bounds require a refit.
         """
-        p0 = float(self._iso.predict([score])[0])
-        p1 = float(self._iso.predict([score])[0])
-        # Adjust bounds using calibration set statistics:
-        # p0 = prediction assuming y=0 (lower bound)
-        # p1 = prediction assuming y=1 (upper bound)
-        # Under the inductive approximation, we perturb the pre-fitted
-        # prediction by the effect of adding one hypothetical label.
-        n = len(self.cal_scores_)
-        p0 = max(0.0, p0 - (1 - p0) / (n + 1))
-        p1 = min(1.0, p1 + (1 - p1) / (n + 1))
-        return np.array([p0, p1])
+        return self._compute_bounds_full(score)
 
     def get_params(self) -> dict:
         """Return fitted parameters.

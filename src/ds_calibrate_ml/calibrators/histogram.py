@@ -89,6 +89,7 @@ class HistogramBinning(BaseCalibrator):
         np.ndarray of shape (n,)
             Calibrated probabilities.
         """
+        self._check_is_fitted()
         y_prob = np.asarray(y_prob, dtype=float)
         bin_indices = np.digitize(y_prob, self.bin_edges_[1:-1], right=False)
         bin_indices = np.clip(bin_indices, 0, self.n_bins - 1)
@@ -166,6 +167,8 @@ class BBQ(BaseCalibrator):
     Using Bayesian Binning. AAAI.
     """
 
+    _fitted_attr = "weights_"
+
     def __init__(self, max_bins: int = 20) -> None:
         self.max_bins = max_bins
         self.models_: list[HistogramBinning] = []
@@ -224,6 +227,7 @@ class BBQ(BaseCalibrator):
         np.ndarray of shape (n,)
             Calibrated probabilities.
         """
+        self._check_is_fitted()
         y_prob = np.asarray(y_prob, dtype=float)
         result = np.zeros(len(y_prob))
         for model, weight in zip(self.models_, self.weights_):

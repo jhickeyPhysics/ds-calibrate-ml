@@ -60,6 +60,29 @@ class BaseCalibrator(ABC):
         self.fit(y_prob, y_true)
         return self.transform(y_prob)
 
+    def _check_is_fitted(self) -> None:
+        """Raise RuntimeError if the calibrator has not been fitted.
+
+        Subclasses can override ``_fitted_attr`` to name the attribute
+        that is set to a non-None value by ``fit()``.
+        """
+        attr = getattr(self, "_fitted_attr", None)
+        if attr is not None:
+            if getattr(self, attr) is None:
+                raise RuntimeError(
+                    f"{self.__class__.__name__} has not been fitted. Call fit() first."
+                )
+            return
+
+        # Fallback: check any trailing-underscore attribute
+        fitted_attrs = [
+            a
+            for a in dir(self)
+            if a.endswith("_") and not a.startswith("_") and not callable(getattr(self, a))
+        ]
+        if all(getattr(self, a) is None for a in fitted_attrs):
+            raise RuntimeError(f"{self.__class__.__name__} has not been fitted. Call fit() first.")
+
     @abstractmethod
     def get_params(self) -> dict:
         """Return fitted parameters as a dictionary."""

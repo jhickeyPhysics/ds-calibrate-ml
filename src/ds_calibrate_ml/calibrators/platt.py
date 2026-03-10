@@ -101,6 +101,7 @@ class PlattScaling(BaseCalibrator):
         np.ndarray of shape (n,)
             Calibrated probabilities in (0, 1).
         """
+        self._check_is_fitted()
         scores = np.asarray(scores, dtype=float)
         p = 1.0 / (1.0 + np.exp(-(self.A_ * scores + self.B_)))
         return clamp_probabilities(p)

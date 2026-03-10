@@ -14,23 +14,34 @@ BrierDecomposition = namedtuple(
 def brier_score(y_true: np.ndarray, y_prob: np.ndarray) -> float:
     """Brier score: mean squared error of probability estimates.
 
-    BS = (1/N) sum_i (p_hat_i - y_i)^2
+    Binary: BS = (1/N) sum_i (p_hat_i - y_i)^2
+    Multi-class: BS = (1/N) sum_i sum_k (p_ik - 1[y_i=k])^2
 
     Parameters
     ----------
     y_true : array-like of shape (n,)
-        True binary labels (0 or 1).
-    y_prob : array-like of shape (n,)
-        Predicted probabilities of positive class.
+        True labels. Binary (0/1) for 1D y_prob, integer class labels
+        for 2D y_prob.
+    y_prob : array-like of shape (n,) or (n, k)
+        Predicted probabilities. 1D for binary, 2D for multi-class.
 
     Returns
     -------
     float
-        Brier score in [0, 1]. Lower is better.
+        Brier score. Lower is better.
     """
-    y_true = np.asarray(y_true, dtype=float)
+    y_true = np.asarray(y_true, dtype=int)
     y_prob = np.asarray(y_prob, dtype=float)
-    return float(np.mean((y_prob - y_true) ** 2))
+
+    if y_prob.ndim == 2:
+        # Multi-class Brier: (1/N) sum_i sum_k (p_ik - 1[y_i=k])^2
+        n, k = y_prob.shape
+        one_hot = np.zeros_like(y_prob)
+        one_hot[np.arange(n), y_true] = 1.0
+        return float(np.mean(np.sum((y_prob - one_hot) ** 2, axis=1)))
+
+    # Binary
+    return float(np.mean((y_prob - y_true.astype(float)) ** 2))
 
 
 def brier_decomposition(

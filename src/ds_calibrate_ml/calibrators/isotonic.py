@@ -36,6 +36,8 @@ class IsotonicCalibration(BaseCalibrator):
     Niculescu-Mizil & Caruana (2005). Predicting Good Probabilities. ICML.
     """
 
+    _fitted_attr = "isotonic_"
+
     def __init__(self, out_of_bounds: str = "clip") -> None:
         self.out_of_bounds = out_of_bounds
         self.isotonic_: IsotonicRegression | None = None
@@ -82,6 +84,7 @@ class IsotonicCalibration(BaseCalibrator):
         np.ndarray of shape (n,)
             Calibrated probabilities.
         """
+        self._check_is_fitted()
         y_prob = np.asarray(y_prob, dtype=float)
         return self.isotonic_.predict(y_prob)
 

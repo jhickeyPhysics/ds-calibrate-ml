@@ -90,6 +90,7 @@ class BetaCalibration(BaseCalibrator):
         np.ndarray of shape (n,)
             Calibrated probabilities.
         """
+        self._check_is_fitted()
         y_prob = np.asarray(y_prob, dtype=float)
         s = clamp_probabilities(y_prob)
         logit = self.a_ * np.log(s) - self.b_ * np.log(1 - s) + self.c_
@@ -193,6 +194,7 @@ class DirichletCalibration(BaseCalibrator):
         np.ndarray of shape (n, k)
             Calibrated probabilities (rows sum to 1).
         """
+        self._check_is_fitted()
         y_prob = np.asarray(y_prob, dtype=float)
         log_probs = np.log(clamp_probabilities(y_prob))
         logits = log_probs @ self.W_.T + self.b_

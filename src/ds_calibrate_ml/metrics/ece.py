@@ -1,5 +1,7 @@
 """Expected Calibration Error family of metrics."""
 
+import warnings
+
 import numpy as np
 
 from ds_calibrate_ml.metrics._binning import compute_bins
@@ -216,6 +218,17 @@ def _smooth_ece_binary(y_true: np.ndarray, y_prob: np.ndarray, bandwidth: float 
             return float(np.abs(np.mean(y_true) - np.mean(y_prob)))
         bandwidth = 1.06 * std * n ** (-1 / 5)  # Silverman's rule
 
+    # Guard against O(n^2) memory blowup for large datasets
+    _CHUNK_THRESHOLD = 10_000
+    if n > _CHUNK_THRESHOLD:
+        warnings.warn(
+            f"smooth_ece with n={n} uses O(n^2) memory. Processing in chunks "
+            f"to limit memory usage.",
+            UserWarning,
+            stacklevel=3,
+        )
+        return _smooth_ece_chunked(y_true, y_prob, bandwidth, _CHUNK_THRESHOLD)
+
     # Vectorized kernel-weighted calibration error
     # distances shape: (n, n) — pairwise differences
     diffs = (y_prob[:, None] - y_prob[None, :]) / bandwidth  # (n, n)
@@ -223,5 +236,24 @@ def _smooth_ece_binary(y_true: np.ndarray, y_prob: np.ndarray, bandwidth: float 
     weights /= weights.sum(axis=1, keepdims=True)  # normalize each row
     local_accs = weights @ y_true  # (n,)
     total_error = np.sum(np.abs(local_accs - y_prob))
+
+    return float(total_error / n)
+
+
+def _smooth_ece_chunked(
+    y_true: np.ndarray, y_prob: np.ndarray, bandwidth: float, chunk_size: int
+) -> float:
+    """Chunked SmoothECE computation to limit memory to O(chunk_size * n)."""
+    n = len(y_prob)
+    total_error = 0.0
+
+    for start in range(0, n, chunk_size):
+        end = min(start + chunk_size, n)
+        # (chunk, n) pairwise distances
+        diffs = (y_prob[start:end, None] - y_prob[None, :]) / bandwidth
+        weights = np.exp(-0.5 * diffs**2)
+        weights /= weights.sum(axis=1, keepdims=True)
+        local_accs = weights @ y_true
+        total_error += np.sum(np.abs(local_accs - y_prob[start:end]))
 
     return float(total_error / n)

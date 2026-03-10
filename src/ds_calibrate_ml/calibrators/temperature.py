@@ -36,7 +36,6 @@ class TemperatureScaling(BaseCalibrator):
         self.mode = mode
         self.max_iter = max_iter
         self.temperature_: float | np.ndarray | None = None
-        self._is_binary_1d = False
 
     def fit(self, logits: np.ndarray, y_true: np.ndarray) -> "TemperatureScaling":
         """Fit temperature by minimizing NLL on validation logits.
@@ -59,7 +58,6 @@ class TemperatureScaling(BaseCalibrator):
 
         # Handle binary 1D input
         if logits.ndim == 1:
-            self._is_binary_1d = True
             logits = np.column_stack([-logits / 2, logits / 2])
 
         n, k = logits.shape
@@ -108,6 +106,7 @@ class TemperatureScaling(BaseCalibrator):
             Calibrated probabilities. Shape (n, k) for multi-class,
             (n,) for binary 1D input.
         """
+        self._check_is_fitted()
         logits = np.asarray(logits, dtype=float)
         was_1d = logits.ndim == 1
 
