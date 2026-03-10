@@ -216,12 +216,12 @@ def _smooth_ece_binary(y_true: np.ndarray, y_prob: np.ndarray, bandwidth: float 
             return float(np.abs(np.mean(y_true) - np.mean(y_prob)))
         bandwidth = 1.06 * std * n ** (-1 / 5)  # Silverman's rule
 
-    # For each point, compute kernel-weighted calibration error
-    total_error = 0.0
-    for i in range(n):
-        weights = np.exp(-0.5 * ((y_prob - y_prob[i]) / bandwidth) ** 2)
-        weights /= weights.sum()
-        local_acc = np.sum(weights * y_true)
-        total_error += np.abs(local_acc - y_prob[i])
+    # Vectorized kernel-weighted calibration error
+    # distances shape: (n, n) — pairwise differences
+    diffs = (y_prob[:, None] - y_prob[None, :]) / bandwidth  # (n, n)
+    weights = np.exp(-0.5 * diffs**2)  # (n, n)
+    weights /= weights.sum(axis=1, keepdims=True)  # normalize each row
+    local_accs = weights @ y_true  # (n,)
+    total_error = np.sum(np.abs(local_accs - y_prob))
 
     return float(total_error / n)

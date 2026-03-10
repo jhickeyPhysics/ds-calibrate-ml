@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from ds_calibrate_ml._validation import clamp_probabilities
+from ds_calibrate_ml._validation import clamp_probabilities, validate_probabilities
 
 
 def log_loss(y_true: np.ndarray, y_prob: np.ndarray) -> float:
@@ -25,6 +25,7 @@ def log_loss(y_true: np.ndarray, y_prob: np.ndarray) -> float:
     """
     y_true = np.asarray(y_true, dtype=float)
     y_prob = np.asarray(y_prob, dtype=float)
+    y_prob = validate_probabilities(y_prob)
     y_prob = clamp_probabilities(y_prob)
 
     return float(-np.mean(y_true * np.log(y_prob) + (1 - y_true) * np.log(1 - y_prob)))

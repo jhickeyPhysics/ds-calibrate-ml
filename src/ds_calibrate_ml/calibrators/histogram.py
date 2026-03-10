@@ -3,6 +3,7 @@
 import numpy as np
 from scipy.special import gammaln
 
+from ds_calibrate_ml._validation import check_n_samples
 from ds_calibrate_ml.calibrators._base import BaseCalibrator
 
 
@@ -186,6 +187,8 @@ class BBQ(BaseCalibrator):
         """
         y_prob = np.asarray(y_prob, dtype=float)
         y_true = np.asarray(y_true, dtype=float)
+
+        check_n_samples(len(y_prob), 500, "BBQ")
 
         self.models_ = []
         log_scores = []

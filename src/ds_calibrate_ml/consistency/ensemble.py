@@ -29,12 +29,22 @@ def calibrate_then_ensemble(
     np.ndarray
         Ensemble calibrated probabilities.
     """
+    if not model_predictions:
+        raise ValueError("model_predictions dict cannot be empty")
+
     names = list(model_predictions.keys())
     n = len(np.asarray(list(model_predictions.values())[0]))
+
+    missing_calibrators = set(names) - set(calibrators.keys())
+    if missing_calibrators:
+        raise ValueError(f"Missing calibrators for models: {missing_calibrators}")
 
     if weights is None:
         w = {name: 1.0 / len(names) for name in names}
     else:
+        missing_weights = set(names) - set(weights.keys())
+        if missing_weights:
+            raise ValueError(f"Missing weights for models: {missing_weights}")
         total = sum(weights.values())
         w = {name: weights[name] / total for name in names}
 
@@ -74,12 +84,18 @@ def ensemble_then_calibrate(
     if calibrator_class is None:
         calibrator_class = IsotonicCalibration
 
+    if not model_predictions:
+        raise ValueError("model_predictions dict cannot be empty")
+
     names = list(model_predictions.keys())
     n = len(np.asarray(list(model_predictions.values())[0]))
 
     if weights is None:
         w = {name: 1.0 / len(names) for name in names}
     else:
+        missing_weights = set(names) - set(weights.keys())
+        if missing_weights:
+            raise ValueError(f"Missing weights for models: {missing_weights}")
         total = sum(weights.values())
         w = {name: weights[name] / total for name in names}
 

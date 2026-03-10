@@ -32,6 +32,9 @@ def compare_calibration(
     ValueError
         If y_true arrays differ across models.
     """
+    if not models:
+        raise ValueError("models dict cannot be empty")
+
     # Validate same test set
     y_trues = list(models.values())
     ref_y_true = np.asarray(y_trues[0][0])

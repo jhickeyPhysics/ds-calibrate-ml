@@ -152,6 +152,8 @@ class DirichletCalibration(BaseCalibrator):
         y_true = np.asarray(y_true, dtype=int)
         n, k = y_prob.shape
 
+        check_n_samples(n, 500, "DirichletCalibration")
+
         log_probs = np.log(clamp_probabilities(y_prob))
 
         # Initialize W as identity, b as zeros

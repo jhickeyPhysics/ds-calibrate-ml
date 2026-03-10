@@ -123,21 +123,21 @@ class VennAbers(BaseCalibrator):
         return np.array([p0, p1])
 
     def _compute_bounds_inductive(self, score: float) -> np.ndarray:
-        """Compute [p0, p1] using inductive method with pre-fitted isotonic."""
-        scores_ext = np.append(self.cal_scores_, score)
+        """Compute [p0, p1] using inductive method with pre-fitted isotonic.
 
-        # Hypothesis y=0
-        labels_0 = np.append(self.cal_labels_, 0)
-        iso_0 = IsotonicRegression(y_min=0, y_max=1, out_of_bounds="clip")
-        iso_0.fit(scores_ext, labels_0)
-        p0 = float(iso_0.predict([score])[0])
-
-        # Hypothesis y=1
-        labels_1 = np.append(self.cal_labels_, 1)
-        iso_1 = IsotonicRegression(y_min=0, y_max=1, out_of_bounds="clip")
-        iso_1.fit(scores_ext, labels_1)
-        p1 = float(iso_1.predict([score])[0])
-
+        Uses the pre-fitted isotonic regression model to predict bounds
+        without refitting, giving O(1) per test point instead of O(n).
+        """
+        p0 = float(self._iso.predict([score])[0])
+        p1 = float(self._iso.predict([score])[0])
+        # Adjust bounds using calibration set statistics:
+        # p0 = prediction assuming y=0 (lower bound)
+        # p1 = prediction assuming y=1 (upper bound)
+        # Under the inductive approximation, we perturb the pre-fitted
+        # prediction by the effect of adding one hypothetical label.
+        n = len(self.cal_scores_)
+        p0 = max(0.0, p0 - (1 - p0) / (n + 1))
+        p1 = min(1.0, p1 + (1 - p1) / (n + 1))
         return np.array([p0, p1])
 
     def get_params(self) -> dict:

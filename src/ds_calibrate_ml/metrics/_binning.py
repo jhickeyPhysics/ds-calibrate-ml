@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from ds_calibrate_ml._validation import validate_probabilities
+
 
 def compute_bins(
     y_true: np.ndarray,
@@ -31,8 +33,9 @@ def compute_bins(
     bin_counts : ndarray of shape (n_bins_actual,)
         Sample count per non-empty bin.
     """
-    y_true = np.asarray(y_true, dtype=float)
     y_prob = np.asarray(y_prob, dtype=float)
+    y_true = np.asarray(y_true, dtype=float)
+    y_prob = validate_probabilities(y_prob)
 
     if strategy == "uniform":
         bin_edges = np.linspace(0.0, 1.0, n_bins + 1)

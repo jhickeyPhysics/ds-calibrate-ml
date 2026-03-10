@@ -119,7 +119,7 @@ class TemperatureScaling(BaseCalibrator):
         exp_scaled = np.exp(scaled - np.max(scaled, axis=1, keepdims=True))
         probs = exp_scaled / exp_scaled.sum(axis=1, keepdims=True)
 
-        if was_1d and self._is_binary_1d:
+        if was_1d:
             return probs[:, 1]
         return probs
 

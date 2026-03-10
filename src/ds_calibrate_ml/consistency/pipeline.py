@@ -72,6 +72,11 @@ class SharedCalibrationPipeline:
         """
         results = {}
         for name, preds in model_predictions.items():
+            if name not in self.calibrators_:
+                raise ValueError(
+                    f"Model '{name}' was not seen during fit(). "
+                    f"Fitted models: {list(self.calibrators_.keys())}"
+                )
             results[name] = self.calibrators_[name].transform(np.asarray(preds, dtype=float))
         return results
 
